@@ -1,0 +1,86 @@
+---
+topic: Crescer o negocio de uma revendedora VAMAT (produtos de limpeza)
+goal: Ajudar uma parente revendedora a sair do circulo pequeno de clientes, trocar o caderno por organizacao melhor e comecar a divulgar
+mode: partner
+created: 2026-12-12T20:00
+---
+
+- (direction by user) Contexto: revendedora VAMAT vende para circulo pequeno, anota tudo em caderno, nao tem divulgacao; eu (parente) ajudo a resolver essa dor
+- (direction by user) Tecnicas escolhidas: Mind Mapping, Fishbone Diagram, How Might We
+- (technique) started Mind Mapping
+- (direction by user) Pausa no Mind Mapping: usuario ainda passando dados do negocio antes de gerar ideias
+- (direction by user) Rodada 1 de dados: margem ~30% por produto; tabela de precos pendente; clientes recorrentes em Barra do Pirai-RJ; sem divulgacao; vende galao 5 L; carro leva ate 30 galoes por viagem
+- (direction by user) Usuario pediu um mapa-base com os dados para guiar a sessao: contexto-negocio.md
+- (direction by user) Rodada 2 de dados: canal principal WhatsApp; pagamento de cada unidade ~1 mes depois, vencimento ate dia 10; janela livre para entregas terca, quinta e sexta; recebe so Pix e dinheiro
+- (direction by user) Quer aceitar cartao; celular com NFC poderia virar maquininha - explorar mais adiante no brainstorming
+- (question) Prazo de 1 mes (venc. dia 10) e o que ela paga a VAMAT ou o que da ao cliente?
+- (direction by user) Confirmado: prazo de ~1 mes (venc. dia 10) e dado aos CLIENTES - ela vende fiado
+- (direction by user) Ter/qui/sex sao os dias livres porque nos outros as vezes tem medico; detalhes na proxima rodada
+- (insight by coach) Venda fiado vira 4a dor: cobranca, controle de quem deve e capital de giro preso
+- (direction by user) SWOT S: clientes consolidados; fornecedor VAMAT; carro; computador; esta em grupos de bairro; cunhado tem mercado e CNPJ para emitir NF (pode cobrar)
+- (direction by user) SWOT W: sem divulgacao; registro em papel; sem maquininha; nao pode aparecer como ativa pois recebe INSS
+- (direction by user) SWOT O: pode se destacar da pouca concorrencia na regiao que nao oferece 'o todo'
+- (direction by user) SWOT T: Receita Federal e emissao de NF, por causa do INSS
+- (insight by coach) Restricao-chave: crescimento precisa ser compativel com o tipo de beneficio do INSS; avaliar ideias em cenario A (dentro do beneficio) e B (formalizada apos orientacao profissional)
+- (insight by coach) Complementos SWOT do coach: confianca pessoal, recompra natural, clientes comerciais, assinatura, indicacao, sazonalidade; ameacas: calote, combustivel, dependencia da VAMAT, risco de usar CNPJ de terceiro
+- (question) Qual o tipo de beneficio do INSS dela?
+- (question) O que e 'o todo' que a concorrencia nao tem?
+- (direction by user) Beneficio do INSS: auxilio-doenca
+- (direction by user) 'O todo': clientes conhecidos recebem em casa; clientes novos combinam ponto de encontro
+- (insight by coach) Auxilio-doenca e o cenario mais restritivo (art. 60 par. 6 Lei 8.213: atividade que garanta sustento pode cancelar o beneficio) e e temporario - usar este periodo para estruturar o negocio e crescer/formalizar (MEI) depois, com orientacao profissional
+- (direction by user) Usuario pediu para pular o Mapa Mental e ir para o Ishikawa apos a SWOT
+- (technique) started Fishbone Diagram (Ishikawa) - efeito: vende so para circulo pequeno e funciona desorganizado; espinhas: Pessoas, Processo, Ferramentas, Mercado, Dinheiro, Regras INSS/Fiscal
+- (insight by coach) Causas hipoteticas: WhatsApp sem catalogo/etiquetas; computador subutilizado; grupos de bairro nao explorados; ninguem sabe que ela revende; combustivel corroi margem; lucro real desconhecido
+- (decision by user) Prioridade: acertar o PROCESSO primeiro, depois olhar o financeiro
+- (idea by user) IA auxiliando a revendedora, ja que ela nao e muito do digital
+- (idea by user) Usar o Muse da Meta (IA) circulando entre WhatsApp e Instagram - opcao economica
+- (idea by user) Usar o MarketUP (ERP gratuito) como sistema de gestao
+- (insight by coach) Muse/Meta resolve divulgacao e atendimento, mas nao o caderno nem o fiado - processo continua descoberto
+- (insight by coach) Divulgacao publica no Instagram cria rastro de atividade durante o auxilio-doenca - risco INSS
+- (insight by coach) MarketUP: ERP gratuito, NF exige CNPJ, PDV pago, relatos de lentidao; pode ser pesado para quem nao e digital
+- (idea by coach) IA como interface do caderno: ela manda audio no WhatsApp ('vendi 2 galoes pra Dona Maria, paga dia 10') e a IA registra venda e fiado sozinha
+- (idea by coach) WhatsApp Business gratuito (catalogo, etiquetas por cliente, respostas rapidas) como primeiro passo de processo
+- (idea by user) Sistema de gestao proprio no Google Sheets inspirado no MarketUP: usuario monta, manda o link para ela e depois transfere a propriedade - sem necessidade de escalar
+- (idea by coach) Google Forms no celular como porta de entrada da venda (cliente, qtd, pago/fiado, vencimento) alimentando a planilha
+- (idea by coach) Aba Fiado com formatacao condicional: verde pago, amarelo vence esta semana, vermelho atrasado
+- (idea by coach) Botao/link wa.me na linha do cliente que abre o WhatsApp com a mensagem de cobranca ja escrita
+- (idea by coach) Coluna 'proxima recompra prevista' (data da ultima compra + intervalo medio) para ela oferecer antes do cliente acabar o galao
+- (idea by user) Primeira tela da planilha (Painel do Dia): as entregas do dia e quem esta devendo
+- (idea by coach) Painel do Dia soma os galoes das entregas e compara com a capacidade de 30 do carro (ex.: 22/30 - cabem mais 8)
+- (idea by coach) Entregas ordenadas por bairro/rota para economizar combustivel
+- (idea by coach) Alerta 'deve' ao lado da entrega quando o cliente que vai receber tem fiado aberto - cobra pessoalmente, sem constrangimento
+- (idea by coach) Caixinha 'entregue' que da baixa no estoque e joga a venda para o historico
+- (question by user) Como ficaria a modelagem de otimizacao de rota?
+- (idea by coach) Modelar entrega como TSP (demanda ate 30 galoes) ou CVRP de um veiculo com varias viagens (demanda acima de 30, recarrega em casa), com janelas de horario opcionais
+- (idea by coach) Nivel 0 de rota: agrupar entregas por bairro na planilha (sem codigo)
+- (idea by coach) Nivel 1 de rota: Apps Script com Google Maps DirectionFinder setOptimizeWaypoints(true) - botao 'gerar rota do dia' que devolve a ordem e um link do Maps para ela seguir
+- (idea by coach) Nivel 2 de rota: MILP com restricoes MTZ (Solver/OR-Tools) - provavelmente exagero para poucas paradas
+- (idea by user) Medir a rota via GPS e gerar mapa de calor das entregas (ideia ambiciosa, estacionada para depois)
+- (decision by user) Voltar para a ideia simples de rota (nivel 0/1), sem GPS por enquanto
+- (idea by coach) Mapa de calor 'de pobre': coluna bairro + grafico de vendas por bairro na planilha mostra onde ela mais vende, sem GPS
+- (direction by user) Hoje o agendamento e reativo: o cliente pede pelo WhatsApp e ela encaixa na terca, quinta ou sexta
+- (idea by coach) Dia fixo por bairro (ex.: terca = bairros A/B, quinta = C/D, sexta = E/F) - a rota se organiza sozinha
+- (idea by coach) Horario de corte: pedido ate a vespera as 18h entra na entrega seguinte
+- (idea by coach) Resposta rapida no WhatsApp Business com o modelo de pedido (nome, quantos galoes, endereco, pago ou fiado) para padronizar o que vai para a planilha
+- (idea by user) Muse le o pedido do WhatsApp, estrutura os dados e cria o arquivo xlsx
+- (insight by coach) Nao confirmado que o Muse escreva em planilha; integracoes do Muse for Small Business ficam nos planos pagos (Advanced/Expert/Max)
+- (insight by coach) Um xlsx por pedido fragmenta os dados - melhor uma unica planilha que recebe uma linha por pedido
+- (idea by coach) Versao testavel ja: ela encaminha o pedido ao Meta AI no WhatsApp com o comando 'formata como pedido' e recebe uma linha pronta (nome; galoes; endereco; pago/fiado; vencimento) para colar na planilha
+- (idea by coach) Teste de 1 semana: encaminhar 10 pedidos reais e contar quantas vezes a IA estruturou certo
+- (direction by user) Pediu um agente de pesquisa sobre o Muse da Meta para nao trabalhar com suposicoes - relatorio em pesquisa-muse.md
+- (decision by user) Imagens de divulgacao serao criadas pelo usuario (aqui ou no ChatGPT); o Muse fica so para automatizacao
+- (insight by coach) Pesquisa Muse: chegou ao Brasil em 03/12/2026, gratis com limite; NAO funciona no WhatsApp Business; so ve a conversa com ele (precisa encaminhar/colar); nao atende clientes (isso e o Meta Business Agent, restrito)
+- (insight by coach) Pesquisa Muse: cria arquivos baixaveis; conector Google Sheets/Zapier nao confirmado pela Meta - gravacao automatica em planilha e incerta
+- (insight by coach) Conflito: WhatsApp Business (etiquetas/catalogo) e Muse nao convivem no mesmo app - Muse vira 'digitador' via app/muse.ai ou WhatsApp pessoal
+- (idea by coach) Fluxo hibrido: clientes no WhatsApp Business; ela copia o pedido e cola no app do Muse, que devolve a linha formatada para a planilha
+- (decision by user) Entrada de pedidos: ela preenche direto o Google Forms (mais simples que copiar/colar no Muse); Muse fica fora do fluxo principal
+- (idea by coach) Forms com no maximo 4 campos: cliente (lista suspensa), quantidade de galoes, pago/fiado, dia da entrega
+- (idea by coach) Vencimento do fiado calculado automaticamente na planilha (dia 10 do mes seguinte) - ela nao digita
+- (idea by coach) Atalho do Forms na tela inicial do celular, com icone proprio, como se fosse um app
+- (direction by user) Raiz do fiado: clientes antigos pedem prazo e e costume por confianca; clientes novos pagam Pix na hora (regra ja existe)
+- (insight by coach) Fiado ja funciona como privilegio de cliente fiel - nao precisa acabar, precisa de regra e controle
+- (idea by coach) Pix agendado: na entrega, a cliente fiel ja agenda o Pix para o dia 10 no app do banco - fiado sem cobranca
+- (idea by coach) Desconto pequeno (ex.: 3-5%, tirado da margem de 30%) para quem paga na entrega, incentivando reduzir o fiado
+- (idea by coach) Limite de fiado por cliente (ex.: ate 2 galoes em aberto) registrado na planilha
+- (direction by user) Cobranca hoje: ela cobra os atrasados pelo WhatsApp (manual)
+- (idea by coach) Regua de cobranca na planilha: dia 8 lembrete gentil, dia 10 aviso de vencimento, dia 15 segundo aviso - cada etapa com link wa.me e mensagem pronta
