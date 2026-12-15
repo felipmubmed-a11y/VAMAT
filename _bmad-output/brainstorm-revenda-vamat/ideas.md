@@ -3,6 +3,7 @@ topic: Crescer o negocio de uma revendedora VAMAT (produtos de limpeza)
 goal: Ajudar uma parente revendedora a sair do circulo pequeno de clientes, trocar o caderno por organizacao melhor e comecar a divulgar
 mode: partner
 created: 2026-12-12T20:00
+status: complete
 ---
 
 - (direction by user) Contexto: revendedora VAMAT vende para circulo pequeno, anota tudo em caderno, nao tem divulgacao; eu (parente) ajudo a resolver essa dor
@@ -84,3 +85,39 @@ created: 2026-12-12T20:00
 - (idea by coach) Limite de fiado por cliente (ex.: ate 2 galoes em aberto) registrado na planilha
 - (direction by user) Cobranca hoje: ela cobra os atrasados pelo WhatsApp (manual)
 - (idea by coach) Regua de cobranca na planilha: dia 8 lembrete gentil, dia 10 aviso de vencimento, dia 15 segundo aviso - cada etapa com link wa.me e mensagem pronta
+- (direction by user) Sessao retomada em outro computador (2026-12-15), continuando o Ishikawa a partir da regua de cobranca
+- (direction by user) Apos o dia 15 ela manda nova mensagem cobrando; na pratica clientes com prazo quase nao dao calote (inadimplencia ~zero)
+- (insight by coach) Fiado nao e risco de calote, e so controle e capital de giro preso - a regua vira lembrete gentil, nao cobranca dura; ameaca 'calote' sai da SWOT
+- (idea by coach) Usar o historico de 'paga sempre em dia' na planilha como selo de cliente fiel: quem tem selo ganha prazo automaticamente, novo cliente conquista o selo apos X compras pagas na hora
+- (direction by user) Cliente novo vai a ponto de encontro porque ela nao conhece a pessoa - por seguranca
+- (insight by coach) Ponto de encontro e regra de seguranca valida, nao falha de processo - nao eliminar, padronizar
+- (idea by coach) Ponto de encontro fixo e seguro: o mercado do cunhado (movimentado, com cameras e gente conhecida) como local padrao de retirada para clientes novos
+- (idea by coach) Escada de confianca unica: novo retira no ponto e paga Pix -> apos X compras vira conhecido e ganha entrega em casa -> depois ganha o selo de prazo
+- (idea by user) Acabar com o fiado usando app de maquininha no celular (NFC/tap to pay) - InfinitePay ou RecargaPay - cliente paga no cartao na entrega
+- (insight by coach) Cartao de credito = fiado terceirizado: o cliente continua pagando so na fatura, mas ela recebe na hora (ou D+1/D+30) e o banco assume a cobranca - resolve controle e capital de giro de uma vez
+- (insight by coach) Custo: taxa por venda no credito (ordem de alguns % e maior para receber na hora) sai da margem de ~30% - comparar com o custo de 30 dias de dinheiro parado; taxas exatas a verificar
+- (insight by coach) Risco INSS/Receita: app de maquininha exige cadastro no CPF/CNPJ e as vendas no cartao geram registro financeiro informado ao Fisco - rastro de atividade durante o auxilio-doenca; levar ao advogado/contador
+- (idea by coach) Opcao de transicao: oferecer o cartao como alternativa ao fiado para clientes fieis (credito no lugar do prazo), mantendo o Pix agendado para quem prefere
+- (question by coach) Pesquisar taxas, prazo de recebimento e exigencias de cadastro (CPF x CNPJ) de InfinitePay e RecargaPay para tap to pay
+- (idea by user) Se o CPF dela for problema, abrir a conta da maquininha no nome do marido
+- (insight by coach) Conta no nome do marido para ela continuar operando: esconde a atividade de quem recebe o beneficio - pode configurar fraude previdenciaria (estelionato contra o INSS) e envolver o marido; descartado como saida, a pergunta certa vai para o advogado/contador
+- (question by coach) Para o advogado: a revenda pode continuar durante o auxilio-doenca? se o marido for de fato o dono e operador, como fica? qual o caminho seguro para aceitar cartao?
+- (technique) Ishikawa: ramo Pessoas
+- (direction by user) Se ela ficar uma semana parada, provavelmente o marido faria as entregas
+- (insight by coach) O marido ja e o reserva natural - mas hoje tudo esta no caderno e na cabeca dela, entao ele entregaria sem saber quem pediu, quanto, quem deve e onde mora
+- (idea by coach) Painel do Dia compartilhado no celular do marido (so leitura): ele abre e ve entregas, enderecos, rota e o alerta 'deve' sem precisar perguntar a ela
+- (idea by coach) Ficha do cliente na planilha com o 'jeito' de cada um (ponto de referencia, horario, portao, quem recebe) - o conhecimento que hoje so ela tem
+- (question by user) No celular teria que ser um app em vez de planilha? Criar app parece trabalhoso demais para o primeiro momento
+- (decision by user) Nada de criar app no primeiro momento - ficar na planilha
+- (insight by coach) Nao precisa de app: o Google Sheets abre no app gratuito do Google Planilhas (ou no navegador) e o link compartilhado ja funciona no celular do marido
+- (idea by coach) Painel do Dia otimizado para celular: aba estreita (poucas colunas, letra grande) e atalho na tela inicial apontando direto para essa aba
+- (idea by coach) Cenario futuro: AppSheet (Google, sem codigo) transforma a mesma planilha em app se um dia a planilha ficar desconfortavel no celular
+- (direction by user) Parar de pensar em excecoes: primeiro definir um prototipo e depois ir alinhando com o uso
+- (technique) started Convergencia - MoSCoW para o escopo do prototipo v0
+- (decision by user) Arquitetura: Apps Script (JS) como motor rodando por tras; abas da planilha so com as funcionalidades/telas que ela usa
+- (idea by coach) Motor v0: gatilho onFormSubmit valida o pedido, calcula vencimento (dia 10 do mes seguinte) e grava em Pedidos; gatilho diario de madrugada remonta o Painel do Dia e as cores do Fiado
+- (idea by coach) Abas de tela protegidas (so leitura) e abas de dados escondidas - ela nao consegue quebrar formula sem querer, porque nao ha formula
+- (idea by coach) Menu proprio na planilha (onOpen) com botoes 'Atualizar painel' e 'Marcar entregue' em vez de editar celulas
+- (decision by user) Escopo v0 fechado (MoSCoW). Must: Forms de pedido (4 campos) + planilha com Clientes, Pedidos (oculta), Painel do Dia e Fiado com cores, tudo movido por Apps Script. Should: link wa.me da regua, marcar entregue, painel para o marido. Could: recompra prevista, selo/escada de confianca, ficha do cliente, rota Apps Script, vendas por bairro. Won't: app, AppSheet, Muse, maquininha, GPS, MILP
+- (insight by coach) Sintese: a planilha-motor e o nucleo que resolve 3 das 4 dores (caderno, fiado, dependencia de uma pessoa); fiado tem inadimplencia ~zero, entao o problema e controle e nao confianca; regra de seguranca (ponto de encontro) + selo de prazo formam uma escada de confianca unica; divulgacao e cartao ficam para o cenario B, apos o advogado - o periodo do auxilio-doenca e para estruturar
+- (insight by coach) Pendencias para o v0: lista de clientes do caderno, tabela de precos, consulta ao advogado previdenciario (INSS, cartao, papel do marido)
