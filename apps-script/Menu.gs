@@ -29,6 +29,7 @@ function onOpen() {
       .addSeparator()
       .addItem('Instalar / reinstalar', 'instalar')
       .addToUi();
+    console.log('onOpen: menu Revenda criado');
   } catch (err) {
     console.warn('onOpen: ' + err); // sem UI (ex.: celular) - ignora
   }
