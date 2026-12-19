@@ -329,7 +329,7 @@ function migFormatarClientes_(ss, sh, n, nExtras) {
   sh.setHiddenGridlines(true);
 
   migValidacoes_(ss, sh, dados);
-  migRegrasCondicionais_(sh, n);
+  migRegrasCondicionais_(ss, sh, n);
   migColunaLink_(sh, n);
 
   sh.getRange(1, 1, n, 9).createFilter();
@@ -351,11 +351,29 @@ function migValidacoes_(ss, sh, dados) {
           'Se for bairro novo, pode continuar e depois escreva ele lá.').build());
   }
   sh.getRange(2, C.WHATSAPP, dados, 1).setDataValidation(
-    nova().requireFormulaSatisfied(migFormulaWhatsValida_(2)).setAllowInvalid(true)
+    nova().requireFormulaSatisfied(migLocal_(ss, migFormulaWhatsValida_(2))).setAllowInvalid(true)
       .setHelpText('Com DDD. Ex.: (24) 99999-1234. O número precisa ter DDD + número (10 ou 11 números).').build());
   lista(C.PODE_FIADO, ['Sim', 'Não'], 'Toque na setinha e escolha: Sim ou Não.');
   lista(C.COMO_RECEBE, ['Em casa', 'Ponto de encontro'], 'Toque na setinha e escolha: Em casa ou Ponto de encontro.');
   lista(C.TIPO, ['Casa', 'Comércio'], 'Toque na setinha e escolha: Casa ou Comércio.');
+}
+
+/**
+ * Formulas de validacao e de formatacao condicional sao lidas no idioma da planilha:
+ * em pt_BR (e outros com virgula decimal) o separador de argumentos e ";".
+ * Troca as virgulas que estao FORA de aspas. (setFormula/setFormulas aceitam sempre ",").
+ */
+function migLocal_(ss, f) {
+  var loc = '';
+  try { loc = String(ss.getSpreadsheetLocale() || ''); } catch (err) { loc = ''; }
+  if (/^(en|ja|zh|ko|th|he|iw|hi)/i.test(loc) || loc === '') return f;
+  var out = '', aspas = false;
+  for (var i = 0; i < f.length; i++) {
+    var ch = f.charAt(i);
+    if (ch === '"') aspas = !aspas;
+    out += (ch === ',' && !aspas) ? ';' : ch;
+  }
+  return out;
 }
 
 /** Digitos do WhatsApp (tira espaco, parenteses, hifen e ponto) da celula Cn. */
@@ -371,16 +389,16 @@ function migFormulaLink_(lin) {
     migDigitos_(lin) + ',""))';
 }
 
-function migRegrasCondicionais_(sh, n) {
+function migRegrasCondicionais_(ss, sh, n) {
   var nova = function () { return SpreadsheetApp.newConditionalFormatRule(); };
   var colA = sh.getRange(2, 1, n - 1, 1);
   var linhas = sh.getRange(2, 1, n - 1, 9);
   sh.setConditionalFormatRules([
-    nova().whenFormulaSatisfied('=AND($A2<>"",COUNTIF($A$2:$A$' + n + ',$A2)>1)')
+    nova().whenFormulaSatisfied(migLocal_(ss, '=AND($A2<>"",COUNTIF($A$2:$A$' + n + ',$A2)>1)'))
       .setBackground('#FFC7CE').setFontColor('#9C0006').setBold(true).setRanges([colA]).build(),
-    nova().whenFormulaSatisfied('=AND($A2<>"",OR($B2="",$C2=""))')
+    nova().whenFormulaSatisfied(migLocal_(ss, '=AND($A2<>"",OR($B2="",$C2=""))'))
       .setBackground('#FFEB9C').setRanges([linhas]).build(),
-    nova().whenFormulaSatisfied('=MOD(ROW(),2)=1')
+    nova().whenFormulaSatisfied(migLocal_(ss, '=MOD(ROW(),2)=1'))
       .setBackground(COR.LISTRA).setRanges([linhas]).build()
   ]);
 }
