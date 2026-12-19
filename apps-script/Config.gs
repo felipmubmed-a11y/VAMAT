@@ -8,6 +8,7 @@
  *   Config.gs              -> este arquivo (constantes, utilitarios basicos)
  *   Pedidos.gs, Formulario.gs -> aba Pedidos (oculta) + Google Forms de pedido
  *   Painel.gs, Fiado.gs, Menu.gs -> telas Painel do Dia e Fiado, menu, gatilhos, instalar()
+ *   Assistente.gs, Gemini.gs -> assistente de conversa (WhatsApp): assistenteResponder(), assistenteResumoDiario()
  *
  * Contrato entre os arquivos (funcoes publicas):
  *   Pedidos.gs / Formulario.gs expoem:
@@ -61,16 +62,27 @@ var COL_PEDIDOS = {
   DATA_ENTREGUE: 10,  // J  data
   PAGO: 11,           // K  boolean (Pago na hora ja nasce true)
   DATA_PAGO: 12,      // L  data
-  ORIGEM: 13          // M  'Formulario' | 'Manual'
+  ORIGEM: 13,         // M  ORIGEM.* ('Formulario' | 'Manual' | 'WhatsApp' | 'Assistente')
+  PRODUTO: 14         // N  nome do produto (aba Listas, coluna E); vazio nos pedidos do Form
 };
 
 var CABECALHO_PEDIDOS = ['ID', 'Criado em', 'Cliente', 'Galoes', 'Pagamento', 'Dia da entrega',
-  'Vencimento', 'Valor (R$)', 'Entregue?', 'Data entregue', 'Pago?', 'Data pagamento', 'Origem'];
+  'Vencimento', 'Valor (R$)', 'Entregue?', 'Data entregue', 'Pago?', 'Data pagamento', 'Origem', 'Produto'];
+
+/** Valores da coluna Origem. So pedidos 'WhatsApp'/'Assistente' (painel lateral) podem ser desfeitos pelo assistente. */
+var ORIGEM = { FORMULARIO: 'Formulario', MANUAL: 'Manual', WHATSAPP: 'WhatsApp', ASSISTENTE: 'Assistente' };
 
 var PAGAMENTO = { NA_HORA: 'Pago na hora', FIADO: 'Fiado' };
 
 /** Preco do galao: aba Listas, celula C3 (rotulo em C2). Vazio = valor nao calculado. */
 var CELULA_PRECO = { aba: 'Listas', a1: 'C3', rotuloA1: 'C2' };
+
+/**
+ * Tabela de produtos na aba Listas: E = Produto, F = Preco (R$); rotulos na linha 2, dados da linha 3.
+ * Produto sem preco usa o preco do galao (C3). O script cria so os rotulos; nunca inventa produtos.
+ */
+var TABELA_PRODUTOS = { aba: 'Listas', colNome: 5, colPreco: 6, linhaRotulo: 2, linhaIni: 3,
+  rotulos: ['Produto', 'Preço (R$)'] };
 
 var NEGOCIO = {
   CAPACIDADE_CARRO: 30,        // galoes por viagem
@@ -123,8 +135,11 @@ function formatarData_(d) { return d ? Utilities.formatDate(d, NEGOCIO.FUSO, 'dd
 function precoGalao_() {
   var sh = aba_(CELULA_PRECO.aba);
   if (!sh) return null;
-  var v = sh.getRange(CELULA_PRECO.a1).getValue();
-  // tolera preco digitado como texto ("25,00", "R$ 25") se a planilha nao estiver em pt-BR
+  return precoDeValor_(sh.getRange(CELULA_PRECO.a1).getValue());
+}
+
+/** Valor de celula -> preco > 0 ou null. Tolera texto ("25,00", "R$ 25") se a planilha nao estiver em pt-BR. */
+function precoDeValor_(v) {
   if (typeof v === 'string') v = Number(v.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
   return (typeof v === 'number' && !isNaN(v) && v > 0) ? v : null;
 }

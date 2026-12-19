@@ -221,6 +221,7 @@ function fiaModelo_(dados) {
         det.push((p.venc !== null ? 'Vence ' + painDdMm_(p.venc) + ' (' + fiaSituacao_(p, hoje) + ')' : 'Sem vencimento'));
       }
       var extra = [];
+      if (p.produto) extra.push(painTextoProduto_(p));
       if (p.valor !== null && p.valor > 0) extra.push(painMoeda_(p.valor));
       if (p.entregue) extra.push('entregue ' + (p.dataEntregue !== null ? painDdMm_(p.dataEntregue) : ''));
       else extra.push('ainda não entregue' + (p.dia !== null ? ' (entrega ' + painDdMm_(p.dia) + ')' : ''));

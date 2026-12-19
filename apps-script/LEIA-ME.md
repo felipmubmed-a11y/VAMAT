@@ -72,6 +72,50 @@ Faça tudo **logado na conta Google dela**: a planilha, o formulário e os gatil
 - Não renomeie as abas nem mude a ordem das colunas da aba Clientes.
 - Se precisar mudar o nome de um cliente, os pedidos antigos dele deixam de mostrar endereço e bairro.
 
+## 9. Assistente (painel lateral)
+
+Um painel ao lado da planilha onde ela cola a mensagem da cliente e o assistente lança o pedido sozinho.
+Funciona no computador (bom com o WhatsApp Web aberto ao lado).
+
+- **Código**: além dos arquivos acima, cole `Lateral.gs`, `Assistente.gs` e `Gemini.gs` (tipo **Script**) e
+  `AssistenteTela.html` (no **+** escolha **HTML**, nome `AssistenteTela`).
+- **Abrir**: menu **Revenda > Abrir assistente**.
+- **Chave do Gemini (uma vez só)**: na primeira vez o painel mostra o passo a passo. Abra
+  <https://aistudio.google.com/apikey>, clique em **Criar chave de API**, copie e cole no painel, **Salvar chave**.
+  A chave fica guardada no script (propriedade `GEMINI_API_KEY`) e não aparece mais na tela. Para trocar: link
+  **trocar chave** embaixo do painel.
+- **Como usar**: cole ou escreva e aperte **Enter** (Shift+Enter pula linha). Exemplos:
+  - `oi, me vê 2 de água sanitária pra quinta`
+  - `maria agua sanitaria`
+  - `joana pagou`
+  - `quem me deve?`
+  O assistente responde o que lançou, com botões **Desfazer** e **Corrigir**. Os botões do topo
+  (**Entregas de hoje**, **Quem deve**, **Resumo**) fazem as consultas prontas.
+- **Privacidade**: no nível grátis do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele.
+  O assistente envia só a frase digitada e os nomes de clientes e produtos (não envia endereço, telefone nem
+  valores). Se isso incomodar, ative o faturamento na conta do AI Studio (nível pago não usa os dados).
+
+## 10. Depois de atualizar o código (planilha que já estava instalada)
+
+Faça logo depois do `clasp push` (ou de colar os arquivos novos), **antes** de ela usar o formulário:
+
+1. **Reautorizar**: o código novo usa duas permissões novas (falar com o Gemini pela internet e mostrar o
+   painel lateral). Enquanto ninguém autorizar, os gatilhos (formulário, caixinhas, rotina das 5h) podem falhar.
+   No Apps Script, escolha **`instalar`** e clique em **Executar**; aceite as permissões como na seção 4.
+2. Rodar `instalar` de novo é seguro: não apaga pedidos nem clientes, reaproveita o mesmo formulário (o link
+   não muda), recria os gatilhos (sem duplicar) e as telas. Ele também cria a coluna **Produto** na aba Pedidos
+   e os rótulos **Produto / Preço (R$)** em **Listas E2/F2**. (Se esquecer, o primeiro pedido gravado cria a
+   coluna sozinho, mas a permissão do passo 1 continua faltando.)
+3. **Recarregar a planilha** (F5) para aparecer **Revenda > Abrir assistente**.
+4. **Produtos**: aba **Listas**, coluna **E** a partir da linha 3, um produto por linha (ex.: `Água sanitária`);
+   coluna **F** o preço de 1 unidade. Sem preço, vale o do galão (C3). Com a lista vazia, o assistente lança
+   sem produto (preço da C3).
+5. **Chave do Gemini**: abra o assistente e cole a chave (seção 9).
+6. Pedidos lançados pelo painel ficam com Origem **Assistente**; os do formulário, **Formulario**. Só os do
+   assistente podem ser desfeitos por ele (até 24 h, se ainda não foram entregues/pagos).
+7. Se aparecer "limite grátis do Gemini acabou", espere alguns minutos ou use o formulário: nada é gravado
+   quando o Gemini falha.
+
 ---
 Alternativa para quem já usa terminal: `npm i -g @google/clasp`, `clasp login`, `clasp clone <scriptId>`,
 copiar os arquivos para a pasta e rodar `clasp push`.

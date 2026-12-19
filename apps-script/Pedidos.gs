@@ -7,8 +7,10 @@
  *   lerPedidos()                 -> Array<Pedido>
  *   marcarEntregue(id, valor)    -> true se achou o ID
  *   marcarPago(id, valor)        -> true se achou o ID
- * Interna usada pelo Formulario.gs:
- *   registrarPedido_(dados)      -> {id, linha}
+ * Internas usadas pelo Formulario.gs / Assistente.gs:
+ *   registrarPedido_(dados)      -> {id, linha, criadoEm}
+ *   pedAnularPedido_(id, opcoes) -> {ok, motivo?, pedido?}  apaga a linha (so pedidos do assistente, 24 h)
+ *   pedLerProdutos_()            -> Array<{nome, preco|null}> da aba Listas (E/F)
  *
  * Objeto Pedido devolvido por lerPedidos() (nomes EXATOS das chaves):
  *   id           String   ex. 'P-20261219-0001'            (coluna A)
@@ -23,7 +25,8 @@
  *   dataEntregue Date|null                                   (J)
  *   pago         Boolean                                     (K)
  *   dataPago     Date|null                                   (L)
- *   origem       String   'Formulario' | 'Manual'            (M)
+ *   origem       String   ORIGEM.* ('Formulario'|'Manual'|'WhatsApp') (M)
+ *   produto      String   nome do produto; '' nos pedidos do Form (N) - acrescentado em lerPedidos()
  *   linha        Number   linha 1-based na aba Pedidos
  *   alerta       String   EXTRA (opcional): texto da nota da celula ID, gravada quando o
  *                         pedido entrou com problema (ex. cliente sem fiado escolheu Fiado).
@@ -82,6 +85,39 @@ function pedDataOuNull_(v) { return (v instanceof Date && !isNaN(v.getTime())) ?
 
 function pedNumeroOuNull_(v) { return (typeof v === 'number' && !isNaN(v)) ? v : null; }
 
+/** Produto da linha (coluna N); '' se a aba ainda tem 13 colunas. */
+function pedProdutoDaLinha_(r) { return String(r[COL_PEDIDOS.PRODUTO - 1] == null ? '' : r[COL_PEDIDOS.PRODUTO - 1]).trim(); }
+
+/** Preco unitario: o do produto (tabela da aba Listas) se tiver; senao o padrao (C3); senao null. */
+function pedPrecoUnitario_(produto, tabela, precoPadrao) {
+  var chave = formNormalizarNome_(produto);
+  if (chave) {
+    for (var i = 0; i < (tabela || []).length; i++) {
+      if (formNormalizarNome_(tabela[i].nome) === chave && tabela[i].preco !== null) return tabela[i].preco;
+    }
+  }
+  return precoPadrao === undefined ? null : precoPadrao;
+}
+
+var PED_JANELA_ANULAR_MS_ = 24 * 3600 * 1000;
+
+/**
+ * Por que este pedido NAO pode ser apagado pelo assistente ('' = pode).
+ * carimboSeg (opcional): segundos de criadoEm vistos quando o botao foi criado; se nao bater,
+ * e outro pedido que reaproveitou o mesmo ID -> 'nao_encontrado'.
+ */
+function pedMotivoNaoAnular_(p, carimboSeg, agora) {
+  if (!p) return 'nao_encontrado';
+  if (carimboSeg !== undefined && carimboSeg !== null) {
+    if (!p.criadoEm || Math.abs(Math.floor(p.criadoEm.getTime() / 1000) - carimboSeg) > 2) return 'nao_encontrado';
+  }
+  if (p.origem !== ORIGEM.WHATSAPP && p.origem !== ORIGEM.ASSISTENTE) return 'origem';
+  if (!p.criadoEm || (agora.getTime() - p.criadoEm.getTime()) > PED_JANELA_ANULAR_MS_) return 'prazo';
+  if (p.entregue) return 'entregue';
+  if (p.pagamento === PAGAMENTO.FIADO && p.pago) return 'pago';
+  return '';
+}
+
 /** Converte uma linha (array 0-based de 13 valores) em objeto Pedido. */
 function pedLinhaParaObjeto_(r, linha, nota) {
   var c = COL_PEDIDOS;
@@ -132,6 +168,7 @@ function configurarPedidos() {
     sh.getRange(2, col, linhas, 1).setNumberFormat(PED_FORMATO_DATA_);
   });
   sh.getRange(2, c.VALOR, linhas, 1).setNumberFormat(PED_FORMATO_VALOR_);
+  sh.getRange(2, c.PRODUTO, linhas, 1).setNumberFormat('@');
 
   // Checkboxes so nas linhas com dados: caixas vazias em linhas novas contariam como
   // conteudo para getLastRow(). Linhas novas recebem a caixa em registrarPedido_.
@@ -139,6 +176,7 @@ function configurarPedidos() {
   if (ultima >= 2) pedAplicarCheckboxes_(sh, 2, ultima - 1);
 
   pedGarantirRotuloPreco_(ss);
+  pedGarantirTabelaProdutos_(ss);
 
   try {
     if (!sh.isSheetHidden()) sh.hideSheet();
@@ -167,22 +205,95 @@ function pedGarantirRotuloPreco_(ss) {
   if (preco.getValue() === '') preco.setNote('Digite aqui o preco de 1 galao. Ex.: 25');
 }
 
+/** Rotulos da tabela de produtos (Listas E2/F2). Nao cria produtos. */
+function pedGarantirTabelaProdutos_(ss) {
+  var T = TABELA_PRODUTOS;
+  var sh = ss.getSheetByName(T.aba) || ss.insertSheet(T.aba);
+  var rot = sh.getRange(T.linhaRotulo, T.colNome, 1, 2);
+  var atuais = rot.getValues()[0];
+  if (atuais[0] === '' || atuais[1] === '') rot.setValues([[atuais[0] || T.rotulos[0], atuais[1] || T.rotulos[1]]]);
+  rot.setFontWeight('bold');
+  var linhas = Math.max(sh.getMaxRows() - T.linhaIni + 1, 1);
+  sh.getRange(T.linhaIni, T.colPreco, linhas, 1).setNumberFormat(PED_FORMATO_VALOR_);
+  var primeiro = sh.getRange(T.linhaIni, T.colNome);
+  if (primeiro.getValue() === '') sh.getRange(T.linhaRotulo, T.colNome).setNote('Escreva os produtos daqui para baixo (ex.: Água sanitária) e o preço ao lado. Sem preço, vale o preço do galão (C3).');
+}
+
+/** Produtos da aba Listas (E/F): [{nome, preco|null}], sem vazios nem repetidos. */
+function pedLerProdutos_() {
+  var T = TABELA_PRODUTOS;
+  var sh = aba_(T.aba);
+  if (!sh) return [];
+  var ultima = sh.getLastRow();
+  if (ultima < T.linhaIni || sh.getMaxColumns() < T.colPreco) return [];
+  var vals = sh.getRange(T.linhaIni, T.colNome, ultima - T.linhaIni + 1, 2).getValues();
+  var vistos = {}, lista = [];
+  vals.forEach(function (r) {
+    var nome = String(r[0] == null ? '' : r[0]).replace(/\s+/g, ' ').trim();
+    var k = formNormalizarNome_(nome);
+    if (!k || vistos[k]) return;
+    vistos[k] = true;
+    lista.push({ nome: nome, preco: precoDeValor_(r[1]) });
+  });
+  return lista;
+}
+
 /** Le todas as linhas da aba Pedidos. Ver chaves no topo do arquivo. */
 function lerPedidos() {
   var sh = pedAba_();
   if (!sh) return [];
   var ultima = sh.getLastRow();
   if (ultima < 2) return [];
-  var rng = sh.getRange(2, 1, ultima - 1, CABECALHO_PEDIDOS.length);
+  // aba instalada antes da coluna Produto pode ter so 13 colunas
+  var largura = Math.min(CABECALHO_PEDIDOS.length, sh.getMaxColumns());
+  var rng = sh.getRange(2, 1, ultima - 1, largura);
   var valores = rng.getValues();
   var notas = sh.getRange(2, COL_PEDIDOS.ID, ultima - 1, 1).getNotes();
   var lista = [];
   for (var i = 0; i < valores.length; i++) {
     var r = valores[i];
     if (r[COL_PEDIDOS.ID - 1] === '' && r[COL_PEDIDOS.CLIENTE - 1] === '') continue;
-    lista.push(pedLinhaParaObjeto_(r, i + 2, notas[i][0]));
+    var p = pedLinhaParaObjeto_(r, i + 2, notas[i][0]);
+    p.produto = pedProdutoDaLinha_(r);
+    lista.push(p);
   }
   return lista;
+}
+
+/**
+ * Apaga a linha do pedido (Desfazer do assistente), com a trava do script.
+ * opcoes = {carimboSeg?, simular?}. Regras em pedMotivoNaoAnular_: so origem WhatsApp/Assistente,
+ * criado ha no maximo 24 h, nao entregue e (se fiado) nao pago.
+ * -> {ok:true, pedido} | {ok:false, motivo: 'nao_encontrado'|'origem'|'prazo'|'entregue'|'pago'}
+ */
+function pedAnularPedido_(id, opcoes) {
+  opcoes = opcoes || {};
+  id = String(id || '').trim();
+  if (!id) return { ok: false, motivo: 'nao_encontrado' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(PED_ESPERA_LOCK_MS_)) throw new Error('Planilha ocupada; nao foi possivel desfazer o pedido ' + id + '.');
+  try {
+    var sh = pedAba_();
+    if (!sh || sh.getLastRow() < 2) return { ok: false, motivo: 'nao_encontrado' };
+    var linha = pedAcharLinha_(sh, id);
+    if (!linha) return { ok: false, motivo: 'nao_encontrado' };
+    var largura = Math.min(CABECALHO_PEDIDOS.length, sh.getMaxColumns());
+    var r = sh.getRange(linha, 1, 1, largura).getValues()[0];
+    var p = pedLinhaParaObjeto_(r, linha, sh.getRange(linha, COL_PEDIDOS.ID).getNote());
+    p.produto = pedProdutoDaLinha_(r);
+    var motivo = pedMotivoNaoAnular_(p, opcoes.carimboSeg, new Date());
+    if (motivo) return { ok: false, motivo: motivo, pedido: p };
+    if (!opcoes.simular) {
+      // nao da para apagar a ultima linha nao congelada: garante uma sobrando
+      if (sh.getMaxRows() <= Math.max(sh.getFrozenRows(), 1) + 1) sh.insertRowsAfter(sh.getMaxRows(), 1);
+      sh.deleteRow(linha);
+      SpreadsheetApp.flush();
+      console.log('Pedido ' + id + ' desfeito (linha ' + linha + ' apagada): ' + p.cliente + ', ' + p.galoes + ' ' + (p.produto || 'galoes'));
+    }
+    return { ok: true, pedido: p };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function marcarEntregue(id, valor) {
@@ -239,10 +350,10 @@ function pedAcharLinha_(sh, id) {
 }
 
 /**
- * Registra um pedido. dados = {cliente, galoes, pagamento, diaEntrega (Date), origem?, alertas? (Array<String>)}
- * Gera ID, calcula vencimento e valor, Pago na hora ja nasce pago (com data).
- * Alertas viram nota na celula ID (lida por lerPedidos() em .alerta).
- * Retorna {id, linha}.
+ * Registra um pedido. dados = {cliente, galoes, pagamento, diaEntrega (Date), origem?, produto?, alertas? (Array<String>)}
+ * Gera ID, calcula vencimento e valor (galoes x preco do produto; sem preco do produto, preco do galao C3),
+ * Pago na hora ja nasce pago (com data). Alertas viram nota na celula ID (lida por lerPedidos() em .alerta).
+ * Retorna {id, linha, criadoEm}.
  */
 function registrarPedido_(dados) {
   var lock = LockService.getScriptLock();
@@ -260,7 +371,8 @@ function registrarPedido_(dados) {
     var id = pedProximoId_(hoje, ids);
 
     var galoes = (typeof dados.galoes === 'number' && dados.galoes >= 1) ? dados.galoes : '';
-    var preco = precoGalao_();
+    var produto = String(dados.produto || '').trim();
+    var preco = pedPrecoUnitario_(produto, produto ? pedLerProdutos_() : [], precoGalao_());
     var valor = (galoes !== '' && preco !== null) ? Math.round(galoes * preco * 100) / 100 : '';
     var diaEntrega = pedDataOuNull_(dados.diaEntrega);
     var venc = pedCalcularVencimento_(diaEntrega, dados.pagamento);
@@ -270,7 +382,8 @@ function registrarPedido_(dados) {
     for (var i = 0; i < linhaValores.length; i++) linhaValores[i] = '';
     var c = COL_PEDIDOS;
     linhaValores[c.ID - 1] = id;
-    linhaValores[c.CRIADO_EM - 1] = new Date();
+    var criadoEm = new Date();
+    linhaValores[c.CRIADO_EM - 1] = criadoEm;
     linhaValores[c.CLIENTE - 1] = dados.cliente || '';
     linhaValores[c.GALOES - 1] = galoes;
     linhaValores[c.PAGAMENTO - 1] = dados.pagamento || '';
@@ -281,13 +394,14 @@ function registrarPedido_(dados) {
     linhaValores[c.DATA_ENTREGUE - 1] = '';
     linhaValores[c.PAGO - 1] = naHora;
     linhaValores[c.DATA_PAGO - 1] = naHora ? hoje : '';
-    linhaValores[c.ORIGEM - 1] = dados.origem || 'Formulario';
+    linhaValores[c.ORIGEM - 1] = dados.origem || ORIGEM.FORMULARIO;
+    linhaValores[c.PRODUTO - 1] = produto;
 
     var linha = ultima + 1;
     if (linha > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 50);
     sh.getRange(linha, 1, 1, linhaValores.length).setValues([linhaValores]);
     pedAplicarCheckboxes_(sh, linha, 1);
-    if (preco === null) console.warn('Preco do galao vazio em ' + CELULA_PRECO.aba + '!' + CELULA_PRECO.a1 + '; valor do pedido ' + id + ' ficou em branco.');
+    if (preco === null) console.warn('Preco vazio (produto e ' + CELULA_PRECO.aba + '!' + CELULA_PRECO.a1 + '); valor do pedido ' + id + ' ficou em branco.');
 
     var alertas = (dados.alertas || []).filter(function (a) { return a; });
     if (alertas.length) {
@@ -296,7 +410,7 @@ function registrarPedido_(dados) {
     SpreadsheetApp.flush();
     console.log('Pedido ' + id + ' gravado na linha ' + linha + ' (' + linhaValores[c.CLIENTE - 1] + ', ' +
       galoes + ' galoes, ' + linhaValores[c.PAGAMENTO - 1] + ')' + (alertas.length ? ' COM ALERTA: ' + alertas.join(' | ') : ''));
-    return { id: id, linha: linha };
+    return { id: id, linha: linha, criadoEm: criadoEm };
   } finally {
     lock.releaseLock();
   }

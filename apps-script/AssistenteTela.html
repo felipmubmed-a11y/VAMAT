@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.4;
+    color: #222222; background: #FFFFFF; display: flex; flex-direction: column;
+  }
+  header { background: #1F5F7A; color: #FFFFFF; padding: 10px 12px 8px; }
+  header .titulo { font-size: 17px; font-weight: bold; }
+  header .hoje { font-size: 14px; opacity: .9; }
+  .atalhos { display: flex; gap: 6px; padding: 8px; background: #EEF4F8; border-bottom: 1px solid #C9D9E3; }
+  .atalhos button {
+    flex: 1; font-size: 14px; padding: 8px 2px; border: 1px solid #1F5F7A; background: #FFFFFF;
+    color: #1F5F7A; border-radius: 6px; cursor: pointer; font-weight: bold;
+  }
+  .atalhos button:hover { background: #DCEAF2; }
+  button:disabled { opacity: .5; cursor: default; }
+  #chat { flex: 1; overflow-y: auto; padding: 10px 8px; background: #FFFFFF; }
+  .msg { max-width: 88%; margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; word-wrap: break-word; overflow-wrap: anywhere; }
+  .msg.eu { margin-left: auto; background: #D9EEF7; border: 1px solid #A9CFE0; border-bottom-right-radius: 2px; }
+  .msg.ass { margin-right: auto; background: #F3F3F3; border: 1px solid #D6D6D6; border-bottom-left-radius: 2px; }
+  .msg.erro { margin-right: auto; background: #F8D0D0; border: 1px solid #D99A9A; }
+  .msg strong { font-weight: bold; }
+  .botoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .botoes button {
+    font-size: 15px; padding: 10px 8px; border-radius: 8px; border: 1px solid #1F5F7A;
+    background: #1F5F7A; color: #FFFFFF; cursor: pointer; text-align: center; font-weight: bold;
+  }
+  .botoes button:hover:not(:disabled) { background: #174A60; }
+  .pensando { color: #555555; font-style: italic; }
+  .vazio { color: #555555; font-size: 14px; padding: 4px 4px 10px; }
+  .vazio b { color: #222222; }
+  footer { border-top: 1px solid #C9D9E3; padding: 8px; background: #FFFFFF; }
+  textarea {
+    width: 100%; min-height: 64px; max-height: 160px; resize: vertical; font-size: 15px;
+    font-family: inherit; padding: 8px; border: 2px solid #1F5F7A; border-radius: 6px; color: #222222;
+  }
+  textarea:focus { outline: none; border-color: #0E3B4E; }
+  .linha { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .dica { flex: 1; font-size: 13px; color: #555555; }
+  #enviar {
+    font-size: 15px; padding: 8px 16px; border-radius: 6px; border: 0; background: #1F5F7A;
+    color: #FFFFFF; font-weight: bold; cursor: pointer;
+  }
+  .link { background: none; border: 0; color: #1F5F7A; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0; }
+  #config { padding: 12px; overflow-y: auto; flex: 1; }
+  #config h2 { font-size: 17px; margin: 0 0 8px; color: #1F5F7A; }
+  #config ol { padding-left: 20px; margin: 0 0 12px; }
+  #config li { margin-bottom: 8px; }
+  #config a { color: #1F5F7A; font-weight: bold; }
+  #config input {
+    width: 100%; font-size: 15px; padding: 8px; border: 2px solid #1F5F7A; border-radius: 6px; margin-bottom: 8px;
+  }
+  #config .acoes button { font-size: 15px; padding: 9px 14px; border-radius: 6px; border: 0; background: #1F5F7A; color: #FFFFFF; font-weight: bold; cursor: pointer; }
+  #configMsg { margin-top: 10px; font-size: 14px; }
+  #configMsg.erro { color: #A01818; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="titulo">Assistente VAMAT</div>
+  <div class="hoje" id="hoje">&nbsp;</div>
+</header>
+
+<section id="config" class="oculto">
+  <h2>Configurar o assistente</h2>
+  <p>Só precisa fazer uma vez.</p>
+  <ol>
+    <li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (com a sua conta Google).</li>
+    <li>Clique em <b>Criar chave de API</b> (Create API key).</li>
+    <li>Clique em <b>Copiar</b>, volte aqui e cole a chave no campo abaixo.</li>
+  </ol>
+  <input id="chave" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui">
+  <div class="acoes"><button id="salvarChave" type="button">Salvar chave</button>
+    <button id="voltarChat" type="button" class="link oculto">voltar</button></div>
+  <div id="configMsg"></div>
+</section>
+
+<div id="principal" class="oculto" style="display:flex;flex-direction:column;flex:1;min-height:0">
+  <div class="atalhos">
+    <button type="button" data-atalho="entregas">Entregas de hoje</button>
+    <button type="button" data-atalho="deve">Quem deve</button>
+    <button type="button" data-atalho="resumo">Resumo</button>
+  </div>
+  <div id="chat" aria-live="polite"></div>
+  <footer>
+    <textarea id="caixa" placeholder="Cole a mensagem da cliente ou escreva (ex.: maria agua sanitaria)"></textarea>
+    <div class="linha">
+      <span class="dica">Enter envia · Shift+Enter pula linha</span>
+      <button id="enviar" type="button">Enviar</button>
+    </div>
+    <div class="linha">
+      <button type="button" class="link" id="limpar">limpar conversa</button>
+      <span style="flex:1"></span>
+      <button type="button" class="link" id="trocarChave">trocar chave</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CHAVE_HIST = 'vamatAssistenteHistorico';
+  var MAX_HIST = 50;
+  var ATALHOS = {
+    entregas: { tipo: 'texto', texto: 'entregas de hoje' },
+    deve: { tipo: 'texto', texto: 'quem me deve?' },
+    resumo: { tipo: 'resumo', texto: 'Resumo do dia' }
+  };
+
+  /* ---------- funcoes puras (testadas fora do navegador) ---------- */
+
+  function escaparHtml(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /** Escapa tudo e so depois aplica *negrito* e quebras de linha. */
+  function formatarMensagem(s) {
+    var h = escaparHtml(String(s === undefined || s === null ? '' : s).replace(/\r\n?/g, '\n'));
+    h = h.replace(/\*(?=\S)([^*\n]*?\S)\*/g, '<strong>$1</strong>');
+    return h.replace(/\n/g, '<br>');
+  }
+
+  function limitarHistorico(lista, max) {
+    return lista.length > max ? lista.slice(lista.length - max) : lista;
+  }
+
+  var api = { escaparHtml: escaparHtml, formatarMensagem: formatarMensagem, limitarHistorico: limitarHistorico };
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.getElementById) {
+    if (typeof globalThis !== 'undefined') globalThis.__assistente = api; // testes
+    return;
+  }
+
+  /* ---------- estado ---------- */
+
+  var el = function (id) { return document.getElementById(id); };
+  var chat = el('chat'), caixa = el('caixa'), btnEnviar = el('enviar');
+  var ocupado = false;
+  var historico = carregarHistorico();
+  var temChave = false;
+
+  /* ---------- historico (sessionStorage) ---------- */
+
+  function carregarHistorico() {
+    try {
+      var h = JSON.parse(window.sessionStorage.getItem(CHAVE_HIST) || '[]');
+      return Array.isArray(h) ? limitarHistorico(h, MAX_HIST) : [];
+    } catch (e) { return []; }
+  }
+
+  function salvarHistorico() {
+    historico = limitarHistorico(historico, MAX_HIST);
+    try { window.sessionStorage.setItem(CHAVE_HIST, JSON.stringify(historico)); } catch (e) { /* sem storage */ }
+  }
+
+  /* ---------- desenho ---------- */
+
+  function rolarFim() { chat.scrollTop = chat.scrollHeight; }
+
+  function desenharMensagem(m) {
+    var div = document.createElement('div');
+    div.className = 'msg ' + (m.de === 'eu' ? 'eu' : (m.de === 'erro' ? 'erro' : 'ass'));
+    var corpo = document.createElement('div');
+    corpo.innerHTML = formatarMensagem(m.texto); // ja escapado
+    div.appendChild(corpo);
+    if (m.botoes && m.botoes.length) {
+      var caixaBotoes = document.createElement('div');
+      caixaBotoes.className = 'botoes';
+      m.botoes.forEach(function (b) {
+        var bt = document.createElement('button');
+        bt.type = 'button';
+        bt.textContent = b.titulo;
+        bt.disabled = !!m.usado;
+        bt.addEventListener('click', function () {
+          if (ocupado || m.usado) return;
+          m.usado = true;
+          salvarHistorico();
+          Array.prototype.forEach.call(caixaBotoes.querySelectorAll('button'), function (x) { x.disabled = true; });
+          enviar({ tipo: 'botao', id: b.id, texto: b.titulo });
+        });
+        caixaBotoes.appendChild(bt);
+      });
+      div.appendChild(caixaBotoes);
+    }
+    chat.appendChild(div);
+    return div;
+  }
+
+  function redesenhar() {
+    chat.textContent = '';
+    if (!historico.length) {
+      var v = document.createElement('div');
+      v.className = 'vazio';
+      v.innerHTML = 'Cole aqui a mensagem da cliente e aperte <b>Enter</b>.<br><br>Exemplos:<br>' +
+        '• oi, me vê 2 de água sanitária pra quinta<br>• maria agua sanitaria<br>• joana pagou<br>• quem me deve?';
+      chat.appendChild(v);
+    }
+    historico.forEach(desenharMensagem);
+    rolarFim();
+  }
+
+  function adicionar(m) {
+    historico.push(m);
+    salvarHistorico();
+    redesenhar();
+  }
+
+  function mostrarPensando(sim) {
+    var p = el('pensando');
+    if (sim && !p) {
+      p = document.createElement('div');
+      p.id = 'pensando';
+      p.className = 'msg ass pensando';
+      p.textContent = 'pensando…';
+      chat.appendChild(p);
+      rolarFim();
+    } else if (!sim && p) {
+      p.parentNode.removeChild(p);
+    }
+  }
+
+  function setOcupado(sim) {
+    ocupado = sim;
+    btnEnviar.disabled = sim;
+    Array.prototype.forEach.call(document.querySelectorAll('.atalhos button'), function (b) { b.disabled = sim; });
+    mostrarPensando(sim);
+  }
+
+  function focar() { try { caixa.focus(); } catch (e) { /* ok */ } }
+
+  /* ---------- servidor ---------- */
+
+  function chamar(nomeFn, arg, ok, falha) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(falha);
+    if (arg === undefined) r[nomeFn](); else r[nomeFn](arg);
+  }
+
+  /** acao = {tipo:'texto'|'botao'|'resumo', texto, id} */
+  function enviar(acao) {
+    if (ocupado) return;
+    adicionar({ de: 'eu', texto: acao.texto });
+    setOcupado(true);
+    var fn = acao.tipo === 'botao' ? 'latBotao' : (acao.tipo === 'resumo' ? 'latResumo' : 'latEnviar');
+    var arg = acao.tipo === 'botao' ? acao.id : (acao.tipo === 'resumo' ? undefined : acao.texto);
+    chamar(fn, arg, function (res) {
+      setOcupado(false);
+      receber(res);
+      focar();
+    }, function (err) {
+      setOcupado(false);
+      adicionar({ de: 'erro', texto: 'Não consegui falar com a planilha. Confira a internet e tente de novo.' });
+      focar();
+    });
+  }
+
+  function receber(res) {
+    if (!res || typeof res !== 'object') {
+      adicionar({ de: 'erro', texto: 'Resposta vazia. Tente de novo.' });
+      return;
+    }
+    if (!res.ok) {
+      adicionar({ de: 'erro', texto: String(res.erro || 'Algo deu errado. Tente de novo.') });
+      if (res.semChave) mostrarConfig(false);
+      return;
+    }
+    // botoes de respostas anteriores deixam de valer
+    historico.forEach(function (x) { if (x.botoes && x.botoes.length) x.usado = true; });
+    var lista = Array.isArray(res.respostas) ? res.respostas : [];
+    if (!lista.length) { adicionar({ de: 'ass', texto: '(sem resposta)' }); return; }
+    lista.forEach(function (m) {
+      var botoes = Array.isArray(m && m.botoes) ? m.botoes.slice(0, 3).map(function (b) {
+        return { id: String(b.id), titulo: String(b.titulo) };
+      }) : [];
+      adicionar({ de: 'ass', texto: String(m && m.texto || ''), botoes: botoes, usado: false });
+    });
+  }
+
+  function enviarCaixa() {
+    if (ocupado) return;
+    var t = caixa.value.replace(/\s+$/, '');
+    if (!t.replace(/\s/g, '')) { focar(); return; }
+    caixa.value = '';
+    enviar({ tipo: 'texto', texto: t });
+    focar();
+  }
+
+  /* ---------- telas ---------- */
+
+  function mostrarChat() {
+    el('config').classList.add('oculto');
+    el('principal').classList.remove('oculto');
+    redesenhar();
+    focar();
+  }
+
+  function mostrarConfig(podeVoltar) {
+    el('principal').classList.add('oculto');
+    el('config').classList.remove('oculto');
+    el('voltarChat').classList.toggle('oculto', !podeVoltar);
+    el('configMsg').textContent = '';
+    el('chave').value = '';
+    el('chave').focus();
+  }
+
+  function salvarChave() {
+    var c = el('chave').value.trim();
+    var msg = el('configMsg');
+    if (!c) { msg.className = 'erro'; msg.textContent = 'Cole a chave no campo acima.'; return; }
+    var bt = el('salvarChave');
+    bt.disabled = true;
+    msg.className = ''; msg.textContent = 'Salvando…';
+    chamar('latSalvarChave', c, function (res) {
+      bt.disabled = false;
+      el('chave').value = '';
+      if (res && res.ok) { temChave = true; mostrarChat(); }
+      else { msg.className = 'erro'; msg.textContent = String(res && res.erro || 'Não deu para salvar.'); }
+    }, function () {
+      bt.disabled = false;
+      msg.className = 'erro'; msg.textContent = 'Não consegui falar com a planilha. Tente de novo.';
+    });
+  }
+
+  /* ---------- eventos ---------- */
+
+  caixa.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      enviarCaixa();
+    }
+  });
+  btnEnviar.addEventListener('click', enviarCaixa);
+  Array.prototype.forEach.call(document.querySelectorAll('.atalhos button'), function (b) {
+    b.addEventListener('click', function () {
+      var a = ATALHOS[b.getAttribute('data-atalho')];
+      if (a) enviar(a);
+      focar();
+    });
+  });
+  el('limpar').addEventListener('click', function () {
+    if (ocupado) return;
+    historico = []; salvarHistorico(); redesenhar(); focar();
+  });
+  el('trocarChave').addEventListener('click', function () { mostrarConfig(true); });
+  el('voltarChat').addEventListener('click', mostrarChat);
+  el('salvarChave').addEventListener('click', salvarChave);
+  el('chave').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvarChave(); } });
+
+  /* ---------- inicio ---------- */
+
+  chamar('latStatus', undefined, function (res) {
+    if (res && res.hojeTexto) el('hoje').textContent = 'Hoje: ' + res.hojeTexto;
+    temChave = !!(res && res.temChave);
+    if (temChave) mostrarChat(); else mostrarConfig(false);
+  }, function () {
+    mostrarChat();
+    adicionar({ de: 'erro', texto: 'Não consegui falar com a planilha. Feche e abra o assistente de novo.' });
+  });
+})();
+</script>
+</body>
+</html>

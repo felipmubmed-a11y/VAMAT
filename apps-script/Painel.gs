@@ -162,6 +162,7 @@ function painNormalizarPedidos_(lista) {
       cliente: String(p.cliente || '').trim(),
       chave: painChave_(p.cliente),
       galoes: g === null ? 0 : Math.round(g),
+      produto: String(p.produto || '').trim(),
       pagamento: String(p.pagamento || ''),
       fiado: painChave_(p.pagamento) === fiadoTxt,
       dia: painDiaNum_(p.diaEntrega),
@@ -339,10 +340,17 @@ function painAdicionarGrupos_(L, itens, dados, deve, atrasado) {
   });
 }
 
+/** "2 · água sanitária" (linha de detalhe, mesclada A:D; nao alarga a coluna Gal.). '' sem produto. */
+function painTextoProduto_(p) {
+  return p && p.produto ? (p.galoes || '?') + ' · ' + p.produto : '';
+}
+
 /** Texto (multilinha) com endereco, referencia, como recebe e pagamento. */
 function painTextoDetalhe_(p, cli, atrasado) {
   var linhas = [];
   if (atrasado && p.dia !== null) linhas.push('Era para ' + painNomeDia_(p.dia));
+  var prod = painTextoProduto_(p);
+  if (prod) linhas.push(prod);
   if (!cli) {
     linhas.push('Cliente não encontrado na aba Clientes.');
   } else {

@@ -21,6 +21,7 @@ var MENU_ATRASO_CLIENTES_MS = 60 * 1000;
 function onOpen() {
   try {
     SpreadsheetApp.getUi().createMenu('Revenda')
+      .addItem('Abrir assistente', 'abrirAssistente')
       .addItem('Atualizar telas', 'atualizarTelas')
       .addItem('Abrir formulário de pedido', 'menuAbrirFormulario')
       .addSeparator()
