@@ -53,6 +53,9 @@ Faça tudo **logado na conta Google dela**: a planilha, o formulário e os gatil
 3. Instale o app **Google Planilhas** e abra a planilha. Ela vai usar as abas **Painel do Dia** (caixinha
    "Entregue") e **Fiado** (botão "Cobrar" e caixinha "Pago").
    O menu "Revenda" só aparece no computador. No celular as telas se atualizam sozinhas.
+4. **Visual das telas**: o padrão é o de **computador** (uma linha por pedido, colunas largas). Para usar o
+   Painel e o Fiado no celular, no computador use **Revenda > Visual: computador ⇄ celular** (cada clique
+   alterna e refaz as duas telas; vale para todos que abrem a planilha).
 
 ## 7. Compartilhar com o marido
 

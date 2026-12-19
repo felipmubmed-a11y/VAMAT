@@ -9,6 +9,7 @@
  *   rotinaDiaria()         gatilho diario ~5h: lista de clientes/datas do Form + telas
  *   instalar()             configura tudo e (re)cria os gatilhos
  *   menuAbrirFormulario()  item do menu (mostra o link do formulario)
+ *   menuAlternarVisual()   item do menu: alterna o visual das telas (computador <-> celular) e reconstroi
  *   menuAplicarClientes()  gatilho de uso unico, ~1 min depois de editar a aba Clientes
  * (Itens de menu e gatilhos nao podem chamar funcoes terminadas em "_", por isso estes nomes.)
  */
@@ -23,6 +24,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('Revenda')
       .addItem('Abrir assistente', 'abrirAssistente')
       .addItem('Atualizar telas', 'atualizarTelas')
+      .addItem('Visual: computador ⇄ celular', 'menuAlternarVisual')
       .addItem('Abrir formulário de pedido', 'menuAbrirFormulario')
       .addSeparator()
       .addItem('Instalar / reinstalar', 'instalar')
@@ -84,6 +86,23 @@ function menuAbrirFormulario() {
     '<input style="width:100%;font-size:13px" readonly value="' + url + '" onclick="this.select()">' +
     '</div>').setWidth(460).setHeight(190);
   ui.showModalDialog(html, 'Formulário de pedido');
+}
+
+/** Alterna TELAS_MODO (computador <-> celular), refaz as telas e a protecao (coluna da caixinha muda). */
+function menuAlternarVisual() {
+  menuGarantirPlanilha_();
+  var novo = telaProximoModo_(telaModo_());
+  // troca o modo dentro da trava: um toque numa caixinha durante a troca espera o redesenho
+  painComTrava_(function () {
+    telaDefinirModo_(novo);
+    menuAtualizarInterno_();
+  });
+  try { menuProtegerTelas_(); } catch (err) { console.warn('menuAlternarVisual/protecao: ' + err); }
+  try {
+    planilha_().toast(novo === TELA_MODO.CELULAR
+      ? 'Visual de celular: colunas estreitas, 2-3 linhas por pedido.'
+      : 'Visual de computador: uma linha por pedido.', 'Revenda', 5);
+  } catch (err) { /* ok */ }
 }
 
 function instalar() {
@@ -186,15 +205,17 @@ function menuLerClientes_() {
 }
 
 /**
- * Caixinha Entregue (Painel) / Pago (Fiado). So edicao de 1 celula na coluna D.
+ * Caixinha Entregue (Painel) / Pago (Fiado). So edicao de 1 celula na coluna da caixinha do
+ * layout atual (telaLayout_: D no celular; K no Painel e L no Fiado no computador); ID logo a direita.
  * Seguranca contra corrida: se a tela foi reconstruida entre o toque e este gatilho,
  * a celula ja mostra o estado real do pedido que esta nela; so agimos se o valor atual
  * bate com o que foi tocado (e.value) - nesse caso marcar e no maximo um no-op.
  */
 function menuTratarCaixinha_(e, sh, nome) {
   var r = e.range;
-  if (r.getNumRows() !== 1 || r.getNumColumns() !== 1 || r.getColumn() !== PAIN_COL.CHECK) return;
-  var acao = menuAcaoCaixinha_(nome, sh.getRange(r.getRow(), PAIN_COL.CHECK, 1, 2).getValues()[0], e.value);
+  var lay = telaLayout_(nome);
+  if (r.getNumRows() !== 1 || r.getNumColumns() !== 1 || r.getColumn() !== lay.check) return;
+  var acao = menuAcaoCaixinha_(nome, sh.getRange(r.getRow(), lay.check, 1, 2).getValues()[0], e.value);
   if (!acao) return;
   var fn = acao.tipo === 'entregue'
     ? (typeof marcarEntregue === 'function' ? marcarEntregue : null)
@@ -216,7 +237,7 @@ function menuTratarCaixinha_(e, sh, nome) {
   }
 }
 
-/** Puro: decide a acao. linhaDE = [valor da coluna D, ID da coluna E]. -> {tipo, id, valor} | null */
+/** Puro: decide a acao. linhaDE = [valor da caixinha, ID (coluna seguinte)]. -> {tipo, id, valor} | null */
 function menuAcaoCaixinha_(nomeAba, linhaDE, eValor) {
   var atual = linhaDE[0], id = String(linhaDE[1] || '').trim();
   if (!id || typeof atual !== 'boolean') return null;
@@ -248,7 +269,7 @@ function menuUrlFormulario_() {
   try { return FormApp.openById(id).getPublishedUrl(); } catch (err) { return ''; }
 }
 
-/** Protecao em modo aviso na aba toda, menos a coluna D (caixinhas). */
+/** Protecao em modo aviso na aba toda, menos a coluna das caixinhas do layout atual. */
 function menuProtegerTelas_() {
   [ABA.PAINEL, ABA.FIADO].forEach(function (nome) {
     var sh = aba_(nome);
@@ -258,7 +279,8 @@ function menuProtegerTelas_() {
     });
     var prot = sh.protect().setDescription('Tela montada pelo script - não edite (só as caixinhas)');
     prot.setWarningOnly(true);
-    prot.setUnprotectedRanges([sh.getRange('D:D')]);
+    var col = painColLetra_(telaLayout_(nome).check);
+    prot.setUnprotectedRanges([sh.getRange(col + ':' + col)]);
   });
 }
 
