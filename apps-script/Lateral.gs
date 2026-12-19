@@ -55,7 +55,7 @@ function latSalvarChave(chave) {
     var c = String(chave === undefined || chave === null ? '' : chave).replace(/\s+/g, '');
     if (!latChaveValida_(c)) {
       return latErro_('Essa chave não parece certa. Copie de novo a chave inteira no site do Google ' +
-        '(começa com "AIza") e cole aqui.');
+        '(começa com "AQ." ou "AIza") e cole aqui.');
     }
     PropertiesService.getScriptProperties().setProperty(LAT_PROP_CHAVE, c);
     return { ok: true };
@@ -85,7 +85,7 @@ function latErro_(msg) { return { ok: false, erro: String(msg) }; }
 
 function latMsgErro_(err) {
   var m = String(err && err.message || err || 'erro desconhecido');
-  m = m.replace(/AIza[\w\-]{10,}/g, '***'); // nunca vaza a chave
+  m = m.replace(/(AIza|AQ\.)[\w.\-]{10,}/g, '***'); // nunca vaza a chave
   return m.length > 200 ? m.slice(0, 200) + '…' : m;
 }
 
@@ -120,9 +120,9 @@ function latTemChave_() {
   return !!(c && String(c).trim());
 }
 
-/** Chave do Google AI Studio: hoje "AIza" + 35 caracteres; aceitamos variacoes razoaveis. */
+/** Chave do Google AI Studio: formato novo "AQ.…" ou antigo "AIza…" (letras, numeros, _ - .). */
 function latChaveValida_(c) {
-  return typeof c === 'string' && /^[A-Za-z0-9_\-]{30,100}$/.test(c);
+  return typeof c === 'string' && /^[A-Za-z0-9_.\-]{20,300}$/.test(c);
 }
 
 /** Puro: aceita array, objeto unico ou texto; devolve Array<{texto, botoes}>. */
